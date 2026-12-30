@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<section class="card" style="max-width: 640px; margin: 40px auto;">
+  <h1>{{ code }} &mdash; {{ title }}</h1>
+  <div class="alert alert-err">{{ message }}</div>
+  <a href="{{ url_for('upload.upload_page') }}" class="btn">Return to Upload</a>
+</section>
+{% endblock %}

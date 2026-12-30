@@ -1,0 +1,44 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Temporary runtime data & databases
+instance/
+tmp/
+temp_runs/
+*.sqlite
+*.sqlite3
+*.db
+
+# Downloaded datasets & raw logs (do not commit confidential or large raw data)
+data/raw/
+data/processed/
+*.zip
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Environment / secrets
+.env
+*.pem
+*.key
+
+docs/private/
+exports/
+*.xlsx
+*.csv
+!data/sample/course-demo.csv

@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Analytical Report{% endblock %}
+
+{% block head_extra %}
+<script src="{{ url_for('upload.serve_plotly_js') }}"></script>
+{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+  <div>
+    <div class="report-brand">Transition Network Analysis</div>
+    <h1>Structured Analytical Report</h1>
+    <p class="subtitle">
+      Source file: <strong>{{ report.filename }}</strong> &middot;
+      Generated (UTC): <span class="mono">{{ report.generated_at_utc }}</span>
+    </p>
+  </div>
+  <div class="no-print">
+    <button type="button" class="btn" onclick="window.print()">Print Report</button>
+    <a href="{{ url_for('export.export_page') }}" class="btn btn-secondary">Download CSV / XLSX / HTML</a>
+  </div>
+</div>
+
+<nav class="jump" aria-label="Report sections"><a href="#summary">Summary</a><a href="#diagram">Network</a><a href="#ranking">Activities</a><a href="#sequences">Pathways</a><a href="#patterns">Clusters</a></nav>
+<section class="card" id="summary" data-view="summary">
+  <h2>1. Dataset &amp; Validation Summary</h2>
+  <table>
+    <tbody>
+      <tr><th>Validation Status</th><td class="mono">{{ report.validation_status }}</td></tr>
+      <tr><th>Input Rows</th><td>{{ "{:,}".format(report.input_row_count) }}</td></tr>
+      <tr><th>Retained Rows</th><td>{{ "{:,}".format(report.retained_row_count) }}</td></tr>
+      <tr><th>Excluded Rows</th><td>{{ "{:,}".format(report.excluded_row_count) }}</td></tr>
+      <tr><th>Pseudonymized Students</th><td>{{ "{:,}".format(report.student_count) }} ({{ report.single_interaction_count }} single-event student(s))</td></tr>
+      <tr><th>Distinct Activities (Nodes)</th><td>{{ "{:,}".format(report.node_count) }}</td></tr>
+      <tr><th>Directed Edges (incl. self-loops)</th><td>{{ "{:,}".format(report.edge_count) }} ({{ report.non_loop_edge_count }} non-loop, {{ report.self_loop_edge_count }} self-loop)</td></tr>
+      <tr><th>Total Valid Transitions</th><td>{{ "{:,}".format(report.total_transition_weight) }} ({{ "{:,}".format(report.self_loop_total_weight) }} self-loop weight)</td></tr>
+      <tr>
+        <th>Directed Density (excl. loops)</th>
+        <td>{% if report.directed_density is not none %}{{ "%.6f"|format(report.directed_density) }}{% else %}Undefined (N &le; 1){% endif %}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  {% if report.exclusion_counts %}
+  <h3>Exclusion Reasons</h3>
+  <table>
+    <thead><tr><th>Reason</th><th class="num">Count</th></tr></thead>
+    <tbody>
+      {% for reason, cnt in report.exclusion_counts.items() %}
+      <tr><td class="mono">{{ reason }}</td><td class="num">{{ "{:,}".format(cnt) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+
+<section class="card" data-view="summary">
+  <h2>2. Methodological Disclosures &amp; Limitations</h2>
+  <ul>
+    {% for d in report.disclosures %}<li>{{ d }}</li>{% endfor %}
+    <li>Each transition links two consecutive events for the same student, including events across sessions. A self-loop means the same activity occurred twice in a row.</li>
+    <li>A gap of more than {{ report.session_gap_minutes }} minutes starts a new study session. This rule applies only to session-based clustering features.</li>
+    <li>Pathway counts include overlapping sequences. A student can contribute multiple occurrences of the same pathway.</li>
+    <li>Clusters describe recorded interactions. They do not measure academic ability or predict grades or risk.</li>
+  </ul>
+</section>
+
+<section class="card overview" id="diagram" data-view="diagram">
+  <h2>3. Transition Network Overview</h2>
+  {% if is_simplified %}
+  <div class="alert alert-warn no-print">Top {{ shown_edges }} of {{ total_edges }} directed edges by weight. All edges count toward the metrics.</div>
+  {% endif %}
+  <div class="plot-container">{{ network_div|safe }}</div>
+  {% if outside %}
+  <details class="fold extra-activities no-print">
+    <summary>Activities outside the displayed edges ({{ outside|length }})</summary>
+    <p>These activities have transitions in the complete network. Their edges fall outside the displayed selection.</p>
+    <ul>{% for name in outside %}<li>{{ name }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  <div class="network-paper">
+  <img class="report-img" src="data:image/png;base64,{{ report.static_network_png_b64 }}" alt="Static transition network overview diagram">
+  </div>
+  {% if report.isolated_activities %}
+  <p class="muted"><strong>Isolated activities (0 transitions):</strong> {{ report.isolated_activities|join(', ') }}</p>
+  {% endif %}
+</section>
+
+<section class="card" id="ranking" data-view="ranking">
+  <h2>4. Top Activities by Weighted Degree</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Activity</th>
+          <th class="num">Unweighted In</th>
+          <th class="num">Unweighted Out</th>
+          <th class="num">Weighted In</th>
+          <th class="num">Weighted Out</th>
+          <th class="num">Self-Loop Weight</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in report.top_activities %}
+        <tr>
+          <td>{{ a.activity_name }}</td>
+          <td class="num">{{ a.unweighted_in_degree }}</td>
+          <td class="num">{{ a.unweighted_out_degree }}</td>
+          <td class="num">{{ "{:,}".format(a.weighted_in_degree) }}</td>
+          <td class="num">{{ "{:,}".format(a.weighted_out_degree) }}</td>
+          <td class="num">{{ "{:,}".format(a.self_loop_weight) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="two-col" id="sequences" data-view="sequences">
+  <section class="card">
+    <h2>5. Top Observed 2-Activity Pathways</h2>
+    {% if report.common_2_paths %}
+    <table>
+      <thead><tr><th>Pathway</th><th class="num">Count</th></tr></thead>
+      <tbody>
+        {% for path, cnt in report.common_2_paths %}
+        <tr><td>{{ path[0] }} &rarr; {{ path[1] }}</td><td class="num frequency" style="--share:{{ 100 * cnt / (report.common_2_paths[0][1] or 1) }}%">{{ "{:,}".format(cnt) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No 2-activity pathways observed.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>6. Top Observed 3-Activity Pathways</h2>
+    {% if report.common_3_paths %}
+    <table>
+      <thead><tr><th>Pathway</th><th class="num">Count</th></tr></thead>
+      <tbody>
+        {% for path, cnt in report.common_3_paths %}
+        <tr><td>{{ path[0] }} &rarr; {{ path[1] }} &rarr; {{ path[2] }}</td><td class="num frequency" style="--share:{{ 100 * cnt / (report.common_3_paths[0][1] or 1) }}%">{{ "{:,}".format(cnt) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No 3-activity pathways observed.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card" id="patterns" data-view="patterns">
+  <h2>7. Learning Pattern Clustering Summary (K = 3)</h2>
+  {% if report.clustering_available %}
+    <p class="muted">Cluster numbers are raw K-Means IDs. These groups describe observed activity only and do not indicate academic ability, grades or risk.</p>
+    {% for cs in report.clustering_summaries %}
+    <article class="cluster-summary">
+    <h3>{{ cs.behavior_label }} &mdash; {{ cs.student_count }} student(s) ({{ "%.1f%%"|format(cs.proportion * 100) }})</h3>
+    <p class="muted">{{ cs.description.split('observed interaction features: ')[-1].split(' Descriptive grouping only')[0] }}</p>
+    <meter aria-label="Share of students" min="0" max="1" value="{{ cs.proportion }}"></meter></article>
+    {% endfor %}
+  {% else %}
+    <p><strong>Clustering unavailable:</strong> {{ report.clustering_unavailable_reason }}</p>
+  {% endif %}
+</section>
+{% endblock %}
