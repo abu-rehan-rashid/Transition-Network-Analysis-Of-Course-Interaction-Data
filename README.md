@@ -10,11 +10,11 @@ Explore how students move between course activities. Upload a single course log,
 
 ![Moodle dashboard showing 147 student IDs, 180,331 retained events, 55 activities, 499 directed pairs and 180,184 transitions](docs/moodle/dashboard.webp)
 
-### How students moved between activities
+[Open the full-size network diagram](docs/moodle/network.webp) · [Open the wide dashboard](docs/moodle/dashboard.webp)
 
-The arrows follow consecutive events for the same student. Orange loops mark repeated activities. The overview shows the **40 most frequent links**. The matrix and metrics cover all 499.
+Follow the blue arrowheads to the next recorded activity. Orange loops mark repeated activities. The graph shows the **40 most frequent links**. The matrix and metrics cover all 499.
 
-![Moodle transition network showing the course page connected to resources, workshops, quizzes and discussions](docs/moodle/network.webp)
+*Captured in Chromium with larger labels and arrows for the README. The dashboard uses the original Moodle counts and activity sequence order.*
 
 ### Explore the results
 
