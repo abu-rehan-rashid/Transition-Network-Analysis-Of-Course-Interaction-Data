@@ -2,15 +2,63 @@
 
 Explore how students move between course activities. Upload a single course log, inspect the most common paths, compare three descriptive activity groups, and export the results as tables, offline charts or a printable report.
 
-[Validation results](docs/Acceptance.md) · [Example PDF report](docs/Demo-Report.pdf)
+[Run on Windows](#run-on-windows) · [Validation results](docs/Acceptance.md) · [Architecture](docs/Architecture.md) · [Synthetic demo](#synthetic-demo) · [License](LICENSE)
 
 ## Moodle case study
 
-Which activities do students visit in succession? The pipeline retained 180,331 of 182,114 input events across 147 student IDs. It counted 180,184 transitions across 55 activities and 499 distinct directed pairs. An independent recount matched all 3,025 matrix cells. The three exploratory groups had a silhouette score of 0.2712, suggesting limited separation. These results describe one dataset. See the source and limitations below.
+**What happened after a course page view?** The next recorded event was another course view 53,094 times, a resource view 13,886 times and a workshop activity view 11,957 times. These counts include repeat visits by the same person.
 
-[Architecture and checks](docs/Architecture.md) · [Synthetic course log](data/sample/course-demo.csv) · [License](LICENSE)
+![Moodle dashboard showing 147 student IDs, 180,331 retained events, 55 activities, 499 directed pairs and 180,184 transitions](docs/moodle/dashboard.webp)
 
-![Dashboard generated from the included synthetic course](docs/Demo.png)
+### How students moved between activities
+
+The arrows follow consecutive events for the same student. Orange loops mark repeated activities. The overview shows the **40 most frequent links**. The matrix and metrics cover all 499.
+
+![Moodle transition network showing the course page connected to resources, workshops, quizzes and discussions](docs/moodle/network.webp)
+
+### Explore the results
+
+<details>
+<summary><strong>Transition matrix</strong> · 55 activities by 55 activities</summary>
+
+Read a row from the current activity to the next activity in a column. The screenshot shows part of the matrix. An independent recount matched all 3,025 cells.
+
+![Detail of the Moodle heatmap showing zero direct transitions from course viewed to user graded](docs/moodle/matrix.webp)
+
+</details>
+
+<details>
+<summary><strong>Activity metrics</strong> · 15 most connected activities by weighted degree</summary>
+
+The course page recorded 89,390 incoming and 89,478 outgoing transitions. A repeated course view contributes to both counts.
+
+![Incoming and outgoing transition counts for the course page, resources, workshops and other activities](docs/moodle/activities.webp)
+
+</details>
+
+<details>
+<summary><strong>Common pathways</strong> · Two and three consecutive events</summary>
+
+The sequence **course → resource → course** appeared 10,317 times. Each occurrence follows one student's log and can span sessions.
+
+![Most frequent pairs and triples in the Moodle event sequences](docs/moodle/pathways.webp)
+
+</details>
+
+<details>
+<summary><strong>Exploratory clusters</strong> · Three groups of 54, 70 and 23 students</summary>
+
+K-Means grouped activity profiles using eight standardized features. The silhouette score of 0.2712 suggests the groups overlap. These labels describe recorded activity and cannot establish ability or predict grades.
+
+![Moodle cluster distribution with groups averaging 1,966.4, 1,009.6 and 151.1 events per student](docs/moodle/clusters.webp)
+
+</details>
+
+**Data scope.** Of 182,114 input rows, 1,783 matched an earlier student, timestamp and activity. Without event IDs, distinct actions can look identical. Ties in 138 students' logs follow input order. Only aggregate screenshots appear here. [Source, conversion and limitations](#reproduce-the-moodle-evaluation)
+
+## Synthetic demo
+
+The [included CSV](data/sample/course-demo.csv) lets you try the application with 18 students and 738 events. [View the demo dashboard](docs/Demo.png) or [open the example PDF](docs/Demo-Report.pdf).
 
 ## Run on Windows
 
@@ -25,7 +73,7 @@ If port 5055 is occupied, stop the previous TNA server before starting another. 
 
 ## Share a demo
 
-Double-click **share.cmd** after setup. Review the timestamped ZIP in **exports** and send only that archive. The packager uses a fixed list of source files, tests, instructions and synthetic examples. Keep the sample file synthetic. Real logs, previous exports, local environments, databases and private academic documents are excluded. The recipient can run start.cmd after extraction with Python installed. The local browser address works only on the host machine.
+Double-click **share.cmd** after setup. Review the timestamped ZIP in **exports** and send only that archive. The packager uses a fixed list of source files, tests, instructions, synthetic examples and the aggregate screenshots shown above. Keep the sample file synthetic. Real logs, previous exports, local environments, databases and private academic documents are excluded. The recipient can run start.cmd after extraction with Python installed. The local browser address works only on the host machine.
 
 ## Developer setup
 
