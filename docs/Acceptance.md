@@ -2,9 +2,43 @@
 
 31 December 2026 · Linux test environment · Python 3.12.16 · headless Chromium 158.0.8127.0 at 1366 × 850 · AMD EPYC 9V45 virtual host, about 9.7 GiB visible memory. Runtime and test packages are pinned in the requirements files. OpenBLAS and OpenMP were limited to one thread.
 
+## Final specification audit • 31 December 2026
+
+**Decision** — The tested workflows pass locally. Full acceptance remains open under NFR002. The specification baseline is the pair of root Word documents on main at `92e7918`. The SRS Git blob starts with `51798f4` and the SDD with `3abcfb2`. Neither document was changed. Results here apply to the revision containing this record. GitHub Actions is the separate record for hosted checks.
+
+### Rechecked requirements
+
+| Requirement | Implementation and evidence | Local result |
+| --- | --- | --- |
+| FR001 / UC001 | Upload and ingestion accept UTF-8 CSV and the first XLSX worksheet. A new regression opens a workbook with a leading chart sheet and preserves text ID 001. | Pass |
+| FR002 / UC002 | Validation checks headers, mixed courses, conflicting IDs, unreadable and empty inputs. Web tests exercise rejection and the complete exclusion download. | Pass |
+| FR003 / UC003 | Normalize whitespace, case and UTC. Preserve distinct event IDs and collapse duplicate tuples without IDs. Moodle retained 180,331 of 182,114 rows. All 1,783 exclusions were matching tuples. | Pass |
+| FR004 / UC004 | Per-user timestamp order with input position for ties. The case study recorded 13,185 tie groups across 138 IDs. The true order within each tie is unknown. | Pass |
+| FR005 / UC005 | Directed adjacent pairs include loops and span sessions. The reference fixture yields Lecture → Quiz twice, Quiz → Lecture once and Reading isolated. Moodle yielded 180,331 − 147 = 180,184 transitions. | Pass |
+| FR006 / UC006 | Independent pair counts match both matrices. The 55-node case has 469 non-loop edges, 30 loop edges and 70,052 loop occurrences. Density is 469 / (55 × 54) = 0.157912. Tests cover both degree types, non-loop centralities, contiguous pairs/triples and undefined density. | Pass |
+| FR007 / UC007 | Plotly graph shows the 40 highest-weight edges of 499 with disclosure. The heatmap retains all 55 × 55 cells. Reproduced numeric hover labels and verified activity names after correction. | Pass in Chromium |
+| FR008 | Eight standardized features, one mean degree, K=3, seed 42 and ten starts. Tests cover entropy, singleton sessions, 30-minute boundary and unavailable clusters. Two identical profiles now correctly report one distinct vector. | Pass |
+| FR009 / UC008 | Dashboard and report agree on the dominant repeated pair (53,094) and triple (31,947). Cluster counts 54 + 70 + 23 = 147. Windows screenshots support the previous build. | Pass locally |
+| FR010 / UC009 | Parsed and compared all nine CSV tables against the combined workbook from the Moodle run, allowing numeric rounding. Opened all four downloaded plots in offline Chromium. | Pass |
+| NFR001, NFR004 | Five full trials and two smaller runs below. The larger Moodle run also completed. Storage for a dense matrix grows with the square of activity count. No unrestricted scale claim. | Pass on reference host |
+| NFR002 | Errors, labels and legends inspected. Native Safari and a first-time user trial remain unverified. Earlier Windows evidence does not cover this patch. | Partial |
+| NFR003 | Repeated input, isolation, singletons, rejected replacement and clustering fallback covered by regression tests. | Pass |
+| NFR005 | Five SQLite entities, foreign keys, pair uniqueness, null names, pseudonyms, separate runs, clear/replacement/restart. Web upload rows are released after validation and unused header text is dropped before caching. | Pass locally |
+| NFR006 | UTF-8 and XLSX round trips, literal text labels and numeric workbook cells checked with openpyxl. Native desktop Excel rendering was not measured. | Pass for file formats |
+| NFR007 | Reviewed controllers, services, configuration, data layer, tests and package allowlist. Python statement coverage for app was 94% (1,483 of 1,571 statements). | Pass |
+
+### Interpretation and limits
+
+The case study lacks course and role columns. Confirm single-course scope and user roles from the data provider before treating all 147 IDs as enrolled students. Without log IDs, legitimate identical events may be collapsed. These limitations remain visible in the analysis where detectable. No missing identifiers were fabricated. K-Means WCSS was 21.6453 on the synthetic sample and 480.5232 on Moodle. Silhouettes were 0.6389 and 0.2712 respectively. The latter suggests overlap. Neither measurement establishes an optimal K or predicts achievement.
+
+For reproduction, run the regression suite and browser benchmark below. With an authorized local canonical CSV, run `python scripts/evaluate_phase3_real.py` to repeat the two-run analysis and integrity checks. Compare the downloaded CSV tables to their corresponding workbook sheets in row order and open each exported HTML with networking disabled. Keep private logs, workbooks and downloaded reports outside the public package.
+
+
 ## Results
 
-- Automated regression suite — 50 passed. Run `python -m pytest -q` after installing requirements-dev.txt.
+- Two Moodle runs took 2.5450 and 2.4411 seconds and returned identical pseudonyms, total transition counts and cluster assignments. SQLite contained 147 student records with zero stored names, 180,331 logs, 14,517 per-student transition records, 147 metrics and three clusters. Foreign key violations were zero.
+
+- Automated regression suite — 54 passed. Run `python -m pytest -q` after installing requirements-dev.txt.
 - Synthetic browser workflow — upload, repeated replacement, four Plotly subplots and six summary values rendered. Clear Run emptied the cache and a fresh dashboard request redirected to Upload.
 - Restart — in the earlier process test, stopped run.py with an active synthetic course using SIGINT, restarted with the same temporary root and reused the client session. Dashboard, report and export redirected to Upload. No prior SQLite run remained.
 - Supplied Windows screenshots show Chrome and Edge passing the synthetic browser checks. These were earlier checks. Safari and Windows Firefox were not verified. Linux timings do not establish Windows performance.
@@ -12,7 +46,7 @@
 
 ## Requirements and test evidence
 
-The reference documents are the final SRS and SDD in the repository root at commit `1af0e0a`. Paths below are relative to `tests/`. Pass refers to the stated scope. Browser coverage and user acceptance remain open.
+The reference documents are the final SRS and SDD in the repository root at commit `92e7918`. Paths below are relative to `tests/`. Pass refers to the stated scope. Browser coverage and user acceptance remain open.
 
 | SDD test | SRS scope | Expected and observed | Result |
 | --- | --- | --- | --- |
@@ -22,7 +56,7 @@ The reference documents are the final SRS and SDD in the repository root at comm
 | T04 | FR007/009/010, NFR002/006 | The synthetic dashboard rendered in Chromium. Report, workbook, CSV and standalone Plotly responses passed `test_web.py`. Native Safari and Windows Firefox remain unverified. | Partial |
 | T05 | NFR005 | Schema, pseudonyms and run separation passed `test_schema_privacy_lifecycle.py`. After Clear Run or app recreation, an old cookie could not load results or downloads. Dynamic responses now request private, no-store caching. Files deliberately saved by users remain on disk. | Pass locally |
 | T06 | NFR001/004 | Both measured medians meet the limits below. | Pass on reference host |
-| T07 | NFR007 | Reviewed controllers, services, storage and `config.py`. All 50 local tests passed. Windows and Linux CI results for each revision are recorded in GitHub Actions. | Pass locally |
+| T07 | NFR007 | Reviewed controllers, services, storage and `config.py`. All 54 local tests passed. Windows and Linux CI results for each revision are recorded in GitHub Actions. | Pass locally |
 
 ### Independent check of exported counts
 
@@ -38,15 +72,15 @@ One course, 20 ordered events per student, 12 module labels, four fixed event in
 
 | Students | Events | Trial | Pipeline | Dashboard |
 | ---: | ---: | --- | ---: | ---: |
-| 500 | 10000 | 1 | 0.1341 | 1.1097 |
-| 500 | 10000 | 2 | 0.0984 | 0.5552 |
-| 500 | 10000 | 3 | 0.2689 | 0.5603 |
-| 500 | 10000 | 4 | 0.0988 | 0.4842 |
-| 500 | 10000 | 5 | 0.2697 | 0.5026 |
-| 500 | 10000 | Median | 0.1341 | 0.5552 |
-| 500 | 10000 | Maximum | 0.2697 | 1.1097 |
-| 50 | 1000 | 1 | 0.0185 | 0.5164 |
-| 100 | 2000 | 1 | 0.0286 | 0.4961 |
+| 500 | 10000 | 1 | 0.1366 | 1.3309 |
+| 500 | 10000 | 2 | 0.1061 | 0.5521 |
+| 500 | 10000 | 3 | 0.2573 | 0.5219 |
+| 500 | 10000 | 4 | 0.1235 | 0.4669 |
+| 500 | 10000 | 5 | 0.2187 | 0.4604 |
+| 500 | 10000 | Median | 0.1366 | 0.5219 |
+| 500 | 10000 | Maximum | 0.2573 | 1.3309 |
+| 50 | 1000 | 1 | 0.0243 | 0.4684 |
+| 100 | 2000 | 1 | 0.0274 | 0.4989 |
 
 Both full-workload medians meet the design targets of 5 s for processing and 3 s for the dashboard. The separate Moodle case study in the README uses different data.
 

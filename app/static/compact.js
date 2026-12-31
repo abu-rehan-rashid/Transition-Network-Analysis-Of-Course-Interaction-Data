@@ -218,7 +218,12 @@
     });
     matrix.on('plotly_unhover',clearGuides);
     matrix.on('plotly_relayout',clearGuides);
-    Plotly.restyle(matrix,{'xgap':0.8,'ygap':0.8,'hoverlabel.bgcolor':'#102f44','hoverlabel.font.color':'white',
+    // Indexed axis ticks can replace category names in Plotly's default hover.
+    const pairs = names.map(source => names.map(target => [source, target]));
+    Plotly.restyle(matrix,{
+      customdata: [pairs],
+      hovertemplate: 'From: %{customdata[0]}<br>To: %{customdata[1]}<br>Frequency: %{z:,}<extra></extra>',
+      'xgap':0.8,'ygap':0.8,'hoverlabel.bgcolor':'#102f44','hoverlabel.font.color':'white',
       'hoverlabel.font.size':14,'hoverlabel.align':'left'});
 
     const toggle = document.createElement('button');

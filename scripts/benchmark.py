@@ -44,6 +44,21 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.click('.upload-form button')
     page.wait_for_selector('.alert')
     assert len(app.extensions['run_cache'])==1
+    # Indexed ticks must never replace activity names in the cell tooltip.
+    page.goto(root+'/dashboard#matrix', wait_until='networkidle')
+    page.wait_for_selector('.matrix-canvas')
+    page.evaluate("""() => {
+        const g = document.querySelector('.card:has(#matrix) .js-plotly-plot');
+        const i = g.data[0].y.indexOf('feedback viewed');
+        const j = g.data[0].x.indexOf('course viewed');
+        Plotly.Fx.hover(g, {xval:j, yval:i});
+    }""")
+    page.wait_for_function("""() => {
+        const tip = document.querySelector('.card:has(#matrix) .hoverlayer').textContent;
+        return ['From: feedback viewed', 'To: course viewed', 'Frequency: 66']
+            .every(label => tip.includes(label));
+    }""", timeout=5000)
+    print('matrix hover pass')
     port=server.server_port
     server.shutdown()
     server.server_close()

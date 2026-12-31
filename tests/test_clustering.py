@@ -161,3 +161,14 @@ class TestClusteringAvailabilityAndReproducibility:
             low = cs.behavior_label.lower()
             for word in forbidden:
                 assert word not in low
+
+
+def test_two_identical_students_have_one_distinct_vector():
+    _, _, result = _run_to_clusters(
+        "user_id,activity_name,timestamp\n"
+        "A,Lecture,2026-01-01T09:00Z\n"
+        "B,Lecture,2026-01-01T09:00Z\n"
+    )
+    assert not result.available
+    assert result.distinct_standardized_vectors == 1
+    assert set(result.cluster_assignments.values()) == {None}

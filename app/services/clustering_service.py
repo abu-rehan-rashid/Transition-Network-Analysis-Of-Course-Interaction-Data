@@ -143,6 +143,11 @@ def cluster_students(
     features_df.index.name = "user_id"
     unassigned = {sid: None for sid in student_ids}
 
+    scaler = StandardScaler()
+    values = features_df.to_numpy(dtype=np.float64)
+    z_matrix = scaler.fit_transform(values) if student_ids else values
+    distinct_count = int(len(np.unique(z_matrix, axis=0)))
+
     if len(student_ids) < n_clusters:
         return ClusteringResult(
             available=False,
@@ -157,12 +162,8 @@ def cluster_students(
             k_configured=n_clusters,
             random_seed=random_seed,
             n_init=n_init,
-            distinct_standardized_vectors=len(student_ids),
+            distinct_standardized_vectors=distinct_count,
         )
-
-    scaler = StandardScaler()
-    z_matrix = scaler.fit_transform(features_df.to_numpy(dtype=np.float64))
-    distinct_count = int(len(np.unique(np.round(z_matrix, 12), axis=0)))
 
     if distinct_count < n_clusters:
         return ClusteringResult(
