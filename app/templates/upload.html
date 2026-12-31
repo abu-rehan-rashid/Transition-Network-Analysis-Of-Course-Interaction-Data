@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Upload &amp; Validation{% endblock %}
+
+{% block content %}
+<h1>Analyze course interactions</h1>
+<p class="subtitle">Use one course per file. The analysis follows each student’s activity sequence to map transitions and compare study patterns.</p>
+{% if result and result.cleaned and not validation_error %}<details class="fold"><summary>Upload another course log</summary>{% endif %}
+<section class="card intake">
+  <div class="file-panel">
+    <svg width="104" height="58" viewBox="0 0 104 58" aria-hidden="true">
+      <path d="M12 34L43 12L90 29L52 48Z M43 12L52 48" fill="none" stroke="#8eb9ca" stroke-width="2"/>
+      <g fill="#195579"><circle cx="12" cy="34" r="7"/><circle cx="43" cy="12" r="10"/><circle cx="90" cy="29" r="6"/></g>
+      <circle cx="52" cy="48" r="8" fill="#13816f"/>
+    </svg>
+    <h2>Upload a course log</h2>
+    <p>UTF-8 CSV or XLSX · Up to {{ max_upload_mb }} MB</p>
+    <form class="upload-form" action="{{ url_for('upload.upload_post') }}" method="post" enctype="multipart/form-data">
+      <input type="file" name="dataset" id="dataset" accept=".csv,.xlsx" required aria-label="Select a course log">
+      <button type="submit" class="btn">Upload &amp; Analyze</button>
+    </form>
+  </div>
+  <div class="schema">
+    <h2>Required columns</h2>
+    <dl>
+      <dt>user_id</dt><dd>One identifier per student. Keep leading zeros as text.</dd>
+      <dt>activity_name</dt><dd>The activity recorded by the LMS, such as a quiz or lecture.</dd>
+      <dt>timestamp</dt><dd>ISO 8601 date and time or an Excel datetime. Times without a time zone are treated as UTC.</dd>
+    </dl>
+    <p>Optional columns include <code>log_id</code> (integer event ID) and <code>course_id</code> (one course only). Excel uploads use the first worksheet.</p>
+  </div>
+</section>
+{% if result and result.cleaned and not validation_error %}</details>{% endif %}
+{% if validation_error %}
+<div class="alert alert-err" role="alert">
+  <strong>Upload Rejected:</strong> {{ validation_error }}
+</div>
+{% endif %}
+
+{% if result %}
+  {% set v = result.validation %}
+  <section class="card">
+    <h2>Validation Summary</h2>
+    {% if v.status == 'accepted' %}
+      <div class="alert alert-ok">
+        <span class="badge badge-ok">Accepted</span>
+        File <strong>{{ v.filename }}</strong> ({{ v.file_format|upper }}) passed all structural and field checks with zero exclusions.
+      </div>
+    {% elif v.status == 'accepted_with_exclusions' %}
+      <div class="alert alert-warn">
+        <span class="badge badge-warn">Accepted with Exclusions</span>
+        File <strong>{{ v.filename }}</strong> ({{ v.file_format|upper }}) was accepted with {{ "{:,}".format(v.excluded_row_count) }} excluded row(s).
+      </div>
+    {% else %}
+      <div class="alert alert-err" role="alert">
+        <span class="badge badge-err">Rejected</span>
+        File <strong>{{ v.filename }}</strong> ({{ v.file_format|upper }}) was rejected and not analyzed.
+        {% if v.errors %}
+        <ul>
+          {% for err in v.errors %}<li>{{ err }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div class="grid-kpi">
+      <div class="kpi">
+        <div class="kpi-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M3 10h18 M3 15h18 M9 4v16"/></svg>Input Rows</div>
+        <div class="kpi-value">{{ "{:,}".format(v.input_row_count) }}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l6 6L21 5"/></svg>Retained Rows</div>
+        <div class="kpi-value">{{ "{:,}".format(v.retained_row_count) }}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14 M5 19L19 5"/></svg>Excluded Rows</div>
+        <div class="kpi-value">{{ "{:,}".format(v.excluded_row_count) }}</div>
+      </div>
+      {% if result.cleaned %}
+      <div class="kpi">
+        <div class="kpi-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21v-2a6 5 0 0 1 12 0v2 M9 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8 M16 4q7 3 0 7 M18 15q4 1 3 6"/></svg>Pseudonymized Students</div>
+        <div class="kpi-value">{{ "{:,}".format(result.cleaned.student_ids|length) }}</div>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if result.cleaned %}
+    <div class="run-actions">
+      <a href="{{ url_for('analysis.dashboard') }}" class="btn">Open Results Dashboard</a>
+      <a href="{{ url_for('analysis.report') }}" class="btn btn-secondary">View Analytical Report</a>
+      <a href="{{ url_for('export.export_page') }}" class="btn btn-secondary">Export Results</a>
+    </div>
+    {% endif %}
+    {% if v.warnings or (result.sequences and result.sequences.tie_summary.tied_group_count > 0) %}
+    <div class="alert alert-info">
+      <strong>Data Quality &amp; Scope Disclosures:</strong>
+      <ul>
+        {% for w in v.warnings %}<li>{{ w }}</li>{% endfor %}
+        {% if result.sequences and result.sequences.tie_summary.tied_group_count > 0 %}
+        <li>
+          Timestamp ties detected: {{ "{:,}".format(result.sequences.tie_summary.tied_group_count) }} within-student
+          equal-timestamp group(s) ({{ "{:,}".format(result.sequences.tie_summary.excess_tied_row_count) }} excess tied row(s),
+          affecting {{ result.sequences.tie_summary.affected_student_count }} student(s)) resolved by stable input row order
+          (uncertain sub-second ordering).
+        </li>
+        {% endif %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if v.exclusion_counts %}
+    <h3>Exclusion Breakdown (Mutually Exclusive Reasons)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Reason</th><th class="num">Excluded Rows</th></tr>
+        </thead>
+        <tbody>
+          {% for reason, cnt in v.exclusion_counts.items() %}
+          <tr>
+            <td class="mono">{{ reason }}</td>
+            <td class="num">{{ "{:,}".format(cnt) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% if v.exclusions %}
+    <button type="button" class="btn" id="download-exclusions" hidden>Download all {{ "{:,}".format(v.exclusions|length) }} excluded rows (row numbers and reasons only, CSV)</button>
+    <script type="text/plain" id="exclusion-data">source_row,reason
+{% for ex in v.exclusions %}{{ ex.row_number }},{{ ex.reason }}
+{% endfor %}</script>
+    <details class="fold"><summary>Sample Excluded Rows (No Original Identifiers Shown)</summary>
+    <p class="muted">Showing first {{ [v.exclusions|length, 25]|min }} of {{ v.exclusions|length }} recorded exclusion entries.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th class="num">Source Row</th><th>Reason</th><th>Detail</th></tr>
+        </thead>
+        <tbody>
+          {% for ex in v.exclusions[:25] %}
+          <tr>
+            <td class="num">{{ ex.row_number }}</td>
+            <td class="mono">{{ ex.reason }}</td>
+            <td>{{ ex.detail }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div></details>
+    {% endif %}
+
+  </section>
+
+  {% if result.cleaned and result.cleaned.preview_rows %}
+  <details class="fold">
+    <summary>Pseudonymized Data Preview (First {{ result.cleaned.preview_rows|length }} Retained Rows)</summary>
+    <p class="muted">
+      Original student identifiers have been replaced with deterministic run-specific pseudonyms.
+      {% if result.cleaned.log_id_generated %}
+        Integer <span class="mono">log_id</span> values were generated in original row order because no <span class="mono">log_id</span> column was provided.
+      {% endif %}
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="num">log_id</th>
+            <th>user_id (pseudonym)</th>
+            <th>activity_name (normalized)</th>
+            <th>timestamp (UTC)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in result.cleaned.preview_rows %}
+          <tr>
+            <td class="num mono">{{ row.log_id }}</td>
+            <td class="mono">{{ row.user_id }}</td>
+            <td>{{ row.activity_name }}</td>
+            <td class="mono">{{ row.timestamp }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% endif %}
+{% endif %}
+{% endblock %}

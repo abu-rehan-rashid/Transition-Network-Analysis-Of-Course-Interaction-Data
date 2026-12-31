@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Export Results{% endblock %}
+
+{% block content %}
+<h1>Export Analytical Results</h1>
+<p class="subtitle">
+  Download pseudonymized analytical tables in CSV or XLSX format, or interactive Plotly visualizations as self-contained offline HTML files.
+</p>
+
+<nav class="jump" aria-label="Export sections"><a href="#tables">Tables &amp; workbook</a><a href="#figures">Interactive charts</a></nav>
+<section class="card" id="tables" data-view="tables">
+  <h2>Analytical Tables (CSV / XLSX)</h2>
+  <p class="muted">All exports use run-specific pseudonyms only (no original student identifiers or names). Undefined metrics are explicitly labeled <span class="mono">Undefined</span>.</p>
+  <div style="margin-bottom: 12px;">
+    <a href="{{ url_for('export.download_table', table_name='all', fmt='xlsx') }}" class="btn">Download Combined Workbook (.xlsx)</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Table</th>
+          <th>Description</th>
+          <th>Download</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for key, title, desc in export_tables %}
+        <tr>
+          <td><strong>{{ title }}</strong></td>
+          <td class="muted">{{ desc }}</td>
+          <td>
+            <div class="export-actions">
+              <a href="{{ url_for('export.download_table', table_name=key, fmt='csv') }}" class="btn btn-secondary btn-sm">CSV</a>
+              <a href="{{ url_for('export.download_table', table_name=key, fmt='xlsx') }}" class="btn btn-secondary btn-sm">XLSX</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card" id="figures" data-view="figures">
+  <h2>Interactive Plotly Figures (Standalone Offline HTML)</h2>
+  <p class="muted">Each exported HTML file bundles Plotly.js inline and operates offline without internet access or external CDNs.</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Figure</th>
+          <th>Description</th>
+          <th>Download</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for key, title, desc in export_figures %}
+        <tr>
+          <td><strong>{{ title }}</strong></td>
+          <td class="muted">
+            {{ desc }}
+            {% if key == 'cluster_distribution' and not clustering_available %}
+              <br><em>Unavailable: {{ clustering_unavailable_reason }}</em>
+            {% endif %}
+          </td>
+          <td>
+            {% if key == 'cluster_distribution' and not clustering_available %}
+              <span class="btn btn-disabled btn-sm">Unavailable</span>
+            {% else %}
+              <a href="{{ url_for('export.download_figure', figure_name=key) }}" class="btn btn-secondary btn-sm">Standalone HTML</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

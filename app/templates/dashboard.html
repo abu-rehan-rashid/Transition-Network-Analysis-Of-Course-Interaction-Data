@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+{% block title %}Analytical Dashboard{% endblock %}
+
+{% block head_extra %}
+<script src="{{ url_for('upload.serve_plotly_js') }}"></script>
+{% endblock %}
+
+{% block content %}
+{% set m = result.metrics %}
+{% set c = result.clustering %}
+{% set s = result.sequences %}
+
+<h1>Analytical Results Dashboard</h1>
+<p class="subtitle">
+  Dataset: <strong>{{ result.validation.filename }}</strong> &middot;
+  Single-course transition network and exploratory behavior clustering (K = 3, descriptive only).
+  <a href="{{ url_for('analysis.report') }}">Generate printable report</a> &middot;
+  <a href="{{ url_for('export.export_page') }}">Export results</a>
+</p>
+
+{% if not m.has_transitions %}
+<div class="alert alert-warn">
+  <strong>No Valid Transitions Observed:</strong> Retained interaction records contain no consecutive activity pairs within any student sequence. Descriptive activity counts and isolated nodes are preserved.
+</div>
+{% endif %}
+
+{% if s.tie_summary.tied_group_count > 0 %}
+<div class="alert alert-info">
+  <strong>Timestamp Ordering Disclosure:</strong>
+  {{ "{:,}".format(s.tie_summary.tied_group_count) }} within-student equal-timestamp group(s) ({{ "{:,}".format(s.tie_summary.excess_tied_row_count) }} excess tied row(s)) affecting {{ s.tie_summary.affected_student_count }} student(s) were ordered using stable original input row order.
+</div>
+{% endif %}
+
+<section class="grid-kpi" aria-label="Course-level summary metrics">
+  <div class="kpi">
+    <div class="kpi-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21v-2a6 5 0 0 1 12 0v2 M9 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8 M16 4q7 3 0 7 M18 15q4 1 3 6"/></svg>Students</div>
+    <div class="kpi-value">{{ "{:,}".format(result.cleaned.student_ids|length) }}</div>
+    <div class="kpi-note">{{ s.single_interaction_students|length }} single-event student(s)</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v15H3z M3 10h18 M8 3v4 M16 3v4 M9 15l2 2 4-4"/></svg>Retained Events</div>
+    <div class="kpi-value">{{ "{:,}".format(result.validation.retained_row_count) }}</div>
+    <div class="kpi-note">{{ "{:,}".format(result.validation.excluded_row_count) }} excluded</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M2 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M16 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M6 15l4-6 M14 9l4 6 M8 18h8"/></svg>Activity Nodes (N)</div>
+    <div class="kpi-value">{{ "{:,}".format(m.node_count) }}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19L19 4 M10 4h9v9"/></svg>Directed Edges (E)</div>
+    <div class="kpi-value">{{ "{:,}".format(m.edge_count) }}</div>
+    <div class="kpi-note">{{ m.non_loop_edge_count }} non-loop &middot; {{ m.self_loop_edge_count }} self-loop</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18l-4-4 M21 17H3l4 4"/></svg>Total Transitions</div>
+    <div class="kpi-value">{{ "{:,}".format(m.total_transition_weight) }}</div>
+    <div class="kpi-note">{{ "{:,}".format(m.self_loop_total_weight) }} self-loop weight</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19a9 9 0 1 1 18 0H3 M12 16l5-6"/></svg>Directed Density (excl. loops)</div>
+    {% if m.directed_density is not none %}
+      <div class="kpi-value">{{ "%.4f"|format(m.directed_density) }}</div>
+      <div class="kpi-note">E<sub>nonloop</sub> / [N(N&minus;1)]</div>
+    {% else %}
+      <div class="kpi-value undefined">Undefined</div>
+      <div class="kpi-note">Requires N &gt; 1</div>
+    {% endif %}
+  </div>
+</section>
+<nav class="jump" aria-label="Dashboard sections">
+  <a href="#network">Network</a>
+  <a href="#matrix">Matrix</a>
+  <a href="#activities">Activities</a>
+  <a href="#paths">Pathways</a>
+  <a href="#clusters">Clusters</a>
+  <a href="#students">Students</a>
+</nav>
+
+<section class="card">
+  <h2 id="network">Directed Weighted Transition Network</h2>
+  {% if is_simplified %}
+  <div class="alert alert-warn">
+    <strong>Display Simplified:</strong> Top {{ shown_edges }} of {{ total_edges }} edges by weight. All {{ m.node_count }} activities are available. Metrics and tables include every edge.
+  </div>
+  {% endif %}
+  <div class="plot-container">{{ network_div|safe }}</div>
+</section>
+
+<section class="card">
+  <h2 id="matrix">Transition Frequency Matrix</h2>
+  <p class="matrix-intro">Read across a row from the <strong>source</strong> to the next activity in a <strong>target</strong> column. Darker squares mean more transitions. The diagonal shows repeated activities.</p>
+  {% set labels = result.network.transition_matrix.index.tolist() %}
+  {% set pair = top_2_paths[0] if top_2_paths else none %}
+  <div class="matrix-reading" role="status">{% if pair %}Most frequent · Row {{ labels.index(pair[0][0])+1 }} ({{ pair[0][0] }}) → Column {{ labels.index(pair[0][1])+1 }} ({{ pair[0][1] }}) · {{ "{:,}".format(pair[1]) }} transition{{ 's' if pair[1] != 1 else '' }}{% else %}No transitions observed{% endif %}</div>
+  <div class="plot-container">{{ matrix_div|safe }}</div>
+
+  {% if show_matrix_table %}
+  <h3>Exact Matrix Values</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>from \ to</th>
+          {% for act in matrix_activities %}<th class="num">{{ act }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for src, vals in matrix_rows %}
+        <tr>
+          <th>{{ src }}</th>
+          {% for v in vals %}<td class="num">{{ v }}</td>{% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">{{ m.node_count }} &times; {{ m.node_count }} matrix · Hover or tap for counts. Detailed view shows all labels. Download the full table in <a href="{{ url_for('export.export_page') }}">Export</a>.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2 id="activities">Activity-Level Network Metrics</h2>
+  <div class="plot-container">{{ degree_div|safe }}</div>
+  <details class="fold"><summary>Browse activity metrics ({{ m.node_count }})</summary>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Activity</th>
+          <th class="num">Unweighted In</th>
+          <th class="num">Unweighted Out</th>
+          <th class="num">Weighted In</th>
+          <th class="num">Weighted Out</th>
+          <th class="num">Self-Loop Weight</th>
+          <th class="num">In Centrality (non-loop)</th>
+          <th class="num">Out Centrality (non-loop)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in m.activity_metrics %}
+        <tr>
+          <td>{{ r.activity_name }}</td>
+          <td class="num">{{ r.unweighted_in_degree }}</td>
+          <td class="num">{{ r.unweighted_out_degree }}</td>
+          <td class="num">{{ "{:,}".format(r.weighted_in_degree) }}</td>
+          <td class="num">{{ "{:,}".format(r.weighted_out_degree) }}</td>
+          <td class="num">{{ "{:,}".format(r.self_loop_weight) }}</td>
+          <td class="num">{% if r.in_degree_centrality is not none %}{{ "%.4f"|format(r.in_degree_centrality) }}{% else %}<span class="muted">Undefined</span>{% endif %}</td>
+          <td class="num">{% if r.out_degree_centrality is not none %}{{ "%.4f"|format(r.out_degree_centrality) }}{% else %}<span class="muted">Undefined</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>
+</section>
+
+<div class="two-col">
+  <section class="card">
+    <h2 id="paths">Top Observed 2-Activity Pathways</h2>
+    <p class="muted">Exact contiguous subsequences across complete student sequences (never arbitrary graph walks).</p>
+    {% if top_2_paths %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Observed Pathway</th><th class="num">Count</th></tr></thead>
+        <tbody>
+          {% for path, cnt in top_2_paths %}
+          <tr><td>{{ path[0] }} &rarr; {{ path[1] }}</td><td class="num frequency" style="--share:{{ 100 * cnt / (top_2_paths[0][1] or 1) }}%">{{ "{:,}".format(cnt) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted">No 2-activity pathways observed.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Top Observed 3-Activity Pathways</h2>
+    <p class="muted">Includes overlapping contiguous occurrences and self-loops.</p>
+    {% if top_3_paths %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Observed Pathway</th><th class="num">Count</th></tr></thead>
+        <tbody>
+          {% for path, cnt in top_3_paths %}
+          <tr><td>{{ path[0] }} &rarr; {{ path[1] }} &rarr; {{ path[2] }}</td><td class="num frequency" style="--share:{{ 100 * cnt / (top_3_paths[0][1] or 1) }}%">{{ "{:,}".format(cnt) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted">No 3-activity pathways observed.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2 id="clusters">Exploratory Learning Pattern Clustering (K-Means, K = 3)</h2>
+  {% if c.available %}
+    <p class="muted">
+      Computed from the 8 fixed student-level features standardized with <span class="mono">StandardScaler</span>
+      (<span class="mono">n_clusters=3, random_state=42, n_init=10</span>). Labels are descriptive summaries of observed
+      interaction volume only and do not indicate academic ability, grades, or risk.
+    </p>
+    <div class="plot-container">{{ cluster_div|safe }}</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Descriptive Label</th>
+            <th class="num">Raw ID</th>
+            <th class="num">Students</th>
+            <th class="num">Share</th>
+            <th class="num">Mean Activities</th>
+            <th class="num">Mean Sessions</th>
+            <th class="num">Mean Duration (min)</th>
+            <th class="num">Mean Entropy (bits)</th>
+            <th class="num">Mean Unique Acts</th>
+            <th class="num">Mean Edge Freq</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cs in c.cluster_summaries %}
+          <tr>
+            <td><strong>{{ cs.behavior_label }}</strong></td>
+            <td class="num mono">{{ cs.cluster_id }}</td>
+            <td class="num">{{ cs.student_count }}</td>
+            <td class="num">{{ "%.1f%%"|format(cs.proportion * 100) }}</td>
+            <td class="num">{{ "%.2f"|format(cs.feature_means['activity_count']) }}</td>
+            <td class="num">{{ "%.2f"|format(cs.feature_means['study_session_count']) }}</td>
+            <td class="num">{{ "%.2f"|format(cs.feature_means['average_session_duration']) }}</td>
+            <td class="num">{{ "%.2f"|format(cs.feature_means['entropy_daily_activity']) }}</td>
+            <td class="num">{{ "%.2f"|format(cs.feature_means['unique_activity_count']) }}</td>
+            <td class="num">{{ "%.2f"|format(cs.feature_means['mean_weighted_edge_frequency']) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="alert alert-warn">
+      <strong>Clustering Unavailable:</strong> {{ c.unavailable_reason }}
+      Valid descriptive network and student-level results remain available above and in exports.
+    </div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2 id="students">Student-Level Summary (Pseudonymized)</h2>
+  <p class="muted">
+    Showing first {{ student_rows|length }} of {{ "{:,}".format(total_student_count) }} student(s).
+    Full student metrics and all 8 clustering features are downloadable from <a href="{{ url_for('export.export_page') }}">Export</a>.
+    Note: student mean unweighted in-degree and out-degree both equal E/N; only <span class="mono">mean_unweighted_out_degree</span> enters clustering.
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Student ID</th>
+          <th class="num">Mean In-Deg</th>
+          <th class="num">Mean Out-Deg</th>
+          {% for col in clustering_features %}
+          <th class="num" title="{{ col }}">{{ {'activity_count':'Events','study_session_count':'Sessions','average_session_duration':'Avg duration (min)','entropy_daily_activity':'Daily entropy (bits)','median_session_length':'Median length (min)','mean_unweighted_out_degree':'Mean out (unweighted)','unique_activity_count':'Unique activities','mean_weighted_edge_frequency':'Mean edge frequency'}.get(col,col) }}</th>
+          {% endfor %}
+          <th class="num">Cluster</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in student_rows %}
+        <tr>
+          <td class="mono">{{ row.user_id }}</td>
+          <td class="num">{{ "%.3f"|format(row.in_degree) }}</td>
+          <td class="num">{{ "%.3f"|format(row.out_degree) }}</td>
+          {% for val in row.features %}<td class="num">{{ "{:,.0f}".format(val) if clustering_features[loop.index0] in ('activity_count','study_session_count','unique_activity_count') else "%.2f"|format(val) }}</td>{% endfor %}
+          <td class="num">{% if row.cluster_id is not none %}<span class="mono">{{ row.cluster_id }}</span>{% else %}<span class="muted">Unassigned</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
