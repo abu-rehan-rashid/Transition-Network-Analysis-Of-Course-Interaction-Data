@@ -57,3 +57,9 @@ docs/Demo.png
 scripts/benchmark.py
 docs/Demo-Report.pdf
 docs/Acceptance.md
+docs/moodle/dashboard.webp
+docs/moodle/network.webp
+docs/moodle/matrix.webp
+docs/moodle/activities.webp
+docs/moodle/pathways.webp
+docs/moodle/clusters.webp
