@@ -108,9 +108,9 @@ def _parse_xlsx(content: bytes, filename: str) -> RawDataset:
         raise IngestionError("XLSX file is corrupted, password-protected, or unreadable.") from exc
 
     try:
-        if not wb.sheetnames:
+        if not wb.worksheets:
             raise IngestionError("XLSX workbook contains no worksheets.")
-        ws = wb[wb.sheetnames[0]]
+        ws = wb.worksheets[0]  # A chartsheet can precede the first worksheet.
         row_iter = ws.iter_rows(values_only=True)
         try:
             header_raw = next(row_iter)

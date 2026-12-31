@@ -262,3 +262,20 @@ def test_old_session_cannot_retrieve_results(site, action):
                  "/export/table/transition_matrix/csv", "/export/figure/" + EXPORT_FIGURES[0][0]):
         response = replay.get(path)
         assert response.status_code == 302 and response.location == "/upload"
+
+
+@pytest.mark.parametrize("content, status", [(ROWS, 200), (HEADER, 400)])
+def test_release_upload_rows_and_header_metadata(site, monkeypatch, content, status):
+    from app.controllers import upload_controller
+
+    execute = upload_controller.execute_from_raw
+
+    def check(raw, **kwargs):
+        result = execute(raw, **kwargs)
+        assert not raw.rows
+        assert not result.validation.raw_headers
+        assert not result.validation.ignored_columns
+        return result
+
+    monkeypatch.setattr(upload_controller, "execute_from_raw", check)
+    assert upload(site.test_client(), content, "csv").status_code == status

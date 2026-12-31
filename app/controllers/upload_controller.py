@@ -97,7 +97,7 @@ def upload_post():
     cache = current_app.extensions["run_cache"]
     raw = replace(raw, filename="upload." + raw.file_format)
     result = execute_from_raw(
-        raw, run_store=store, persist=True,
+        raw, run_store=store, persist=True, consume_rows=True,
         t_start=started, t_after_ingest=time.perf_counter(),
     )
     del raw

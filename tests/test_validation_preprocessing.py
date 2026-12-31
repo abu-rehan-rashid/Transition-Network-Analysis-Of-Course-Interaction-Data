@@ -229,3 +229,20 @@ class TestValidationAndEventIdentity:
             "invalid_user_id": 1,
             "malformed_row_columns": 1,
         }
+
+
+def test_first_worksheet_can_follow_a_chart_sheet():
+    from openpyxl.chart import BarChart, Reference
+
+    workbook = openpyxl.Workbook()
+    sheet = workbook.active
+    sheet.append(["user_id", "activity_name", "timestamp", "other"])
+    sheet.append(["001", "Lecture", "2026-01-01T10:05Z", 1])
+    chart = BarChart()
+    chart.add_data(Reference(sheet, min_col=4, min_row=2, max_row=2))
+    workbook.create_chartsheet("Overview", 0).add_chart(chart)
+    output = io.BytesIO()
+    workbook.save(output)
+    result = validate_dataset(ingest_bytes(output.getvalue(), "course.xlsx"))
+    assert result.status == "accepted"
+    assert result.validated_rows[0].user_id == "001"

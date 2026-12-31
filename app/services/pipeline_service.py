@@ -22,13 +22,21 @@ def execute_from_raw(
     *,
     run_store: RunStore | None = None,
     persist: bool = True,
+    consume_rows: bool = False,
     t_start: float,
     t_after_ingest: float,
 ) -> PipelineResult:
     timings: dict[str, float] = {"ingestion_s": t_after_ingest - t_start}
 
     t0 = time.perf_counter()
-    validation = validate_dataset(raw)
+    try:
+        validation = validate_dataset(raw)
+    finally:
+        if consume_rows:
+            raw.rows.clear()
+    # Unrecognized header text may itself contain personal data.
+    validation.raw_headers = ()
+    validation.ignored_columns = ()
     timings["validation_s"] = time.perf_counter() - t0
 
     if validation.status == "rejected":
