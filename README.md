@@ -18,41 +18,39 @@ The dashboard, report and offline network chart use bold activity labels and lar
 
 ### Explore the results
 
-<details>
-<summary><strong>Transition matrix</strong> · 55 activities by 55 activities</summary>
+[Matrix](#transition-matrix) · [Activities](#activity-metrics) · [Pathways](#common-pathways) · [Clusters](#exploratory-clusters)
 
-Read a row from the current activity to the next activity in a column. The screenshot shows part of the matrix. An independent recount matched all 3,025 cells.
+#### Transition matrix
 
-![Detail of the Moodle heatmap showing zero direct transitions from course viewed to user graded](docs/moodle/matrix.webp)
+Read each row from the current activity to the next. The darkest cell shows **53,094 transitions from one course view to another**. An independent recount matched all 3,025 cells. The key uses three columns in this screenshot so all 55 activity names are visible.
 
-</details>
+![Full Moodle dashboard with the 55 × 55 transition matrix and numbered activity key](docs/moodle/matrix.webp)
 
-<details>
-<summary><strong>Activity metrics</strong> · 15 most connected activities by weighted degree</summary>
+[Open the full-size matrix](docs/moodle/matrix.webp)
 
-The course page recorded 89,390 incoming and 89,478 outgoing transitions. A repeated course view contributes to both counts.
+#### Activity metrics
 
-![Incoming and outgoing transition counts for the course page, resources, workshops and other activities](docs/moodle/activities.webp)
+The chart compares the 15 highest-ranked activities by weighted degree. The course page recorded **89,390 incoming** and **89,478 outgoing** transitions. A repeated course view contributes to both counts.
 
-</details>
+![Full Moodle dashboard comparing incoming and outgoing transitions for the top 15 activities](docs/moodle/activities.webp)
 
-<details>
-<summary><strong>Common pathways</strong> · Two and three consecutive events</summary>
+[Open the full-size activity chart](docs/moodle/activities.webp)
+
+#### Common pathways
 
 The sequence **course → resource → course** appeared 10,317 times. Each occurrence follows one student's log and can span sessions.
 
-![Most frequent pairs and triples in the Moodle event sequences](docs/moodle/pathways.webp)
+![Full Moodle dashboard with the most frequent two- and three-event pathways and their counts](docs/moodle/pathways.webp)
 
-</details>
+[Open the full-size pathway tables](docs/moodle/pathways.webp)
 
-<details>
-<summary><strong>Exploratory clusters</strong> · Three groups of 54, 70 and 23 students</summary>
+#### Exploratory clusters
 
-K-Means grouped activity profiles using eight standardized features. The silhouette score of 0.2712 suggests the groups overlap. These labels describe recorded activity and cannot establish ability or predict grades.
+K-Means grouped **147 students** into groups of 54, 70 and 23 using eight standardized features. A silhouette score of 0.2712 suggests overlap. The groups describe recorded activity and cannot establish ability or predict grades.
 
-![Moodle cluster distribution with groups averaging 1,966.4, 1,009.6 and 151.1 events per student](docs/moodle/clusters.webp)
+![Full Moodle dashboard showing the three cluster sizes and a table comparing their activity profiles](docs/moodle/clusters.webp)
 
-</details>
+[Open the full-size cluster summary](docs/moodle/clusters.webp)
 
 **Data scope.** Of 182,114 input rows, 1,783 matched an earlier student, timestamp and activity. Without event IDs, distinct actions can look identical. Ties in 138 students' logs follow input order. Only aggregate screenshots appear here. [Source, conversion and limitations](#reproduce-the-moodle-evaluation)
 
