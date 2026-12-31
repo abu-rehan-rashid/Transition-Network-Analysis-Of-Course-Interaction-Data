@@ -8,7 +8,7 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any
 
-from flask import Flask, Request, render_template
+from flask import Flask, Request, render_template, request
 
 import config
 from app.controllers.analysis_controller import analysis_bp
@@ -53,6 +53,13 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
     app.register_blueprint(upload_bp)
     app.register_blueprint(analysis_bp)
     app.register_blueprint(export_bp)
+
+    @app.after_request
+    def prevent_result_caching(response):
+        # A previous run may have been cleared or replaced since the last request.
+        if request.endpoint not in {"static", "upload.serve_plotly_js"}:
+            response.headers["Cache-Control"] = "private, no-store"
+        return response
 
     @app.errorhandler(400)
     def bad_request(error):

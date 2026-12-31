@@ -226,3 +226,39 @@ def test_large_upload_buffer_is_memory_only_and_closed(site):
         assert isinstance(uploaded.stream, io.BytesIO)
         read_uploaded_dataset(uploaded, max_bytes=len(content))
         assert uploaded.stream.closed
+
+
+def test_private_responses_and_public_assets(site):
+    client = site.test_client()
+    preview = upload(client)
+    assert preview.cache_control.no_store
+    assert b"TNA &middot;" in preview.data
+    for path in ("/upload", "/dashboard", "/report", "/export",
+                 "/export/table/all/xlsx", "/export/table/transition_matrix/csv",
+                 "/export/figure/" + EXPORT_FIGURES[0][0]):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert response.cache_control.no_store and response.cache_control.private
+    assert client.get("/assets/plotly.js").cache_control.public
+
+
+@pytest.mark.parametrize("action", ["clear", "restart"])
+def test_old_session_cannot_retrieve_results(site, action):
+    client = site.test_client()
+    assert upload(client).status_code == 200
+    key = site.config["SESSION_COOKIE_NAME"]
+    cookie = client.get_cookie(key).value
+    store = site.extensions["run_store"]
+    assert len(store.list_runs()) == 1
+    if action == "clear":
+        client.post("/clear")
+    else:
+        site = create_app({"TESTING": True, "TEMP_RUNS_ROOT": site.config["TEMP_RUNS_ROOT"]})
+    assert not store.list_runs()
+    assert not site.extensions["run_cache"]
+    replay = site.test_client()
+    replay.set_cookie(key, cookie)
+    for path in ("/dashboard", "/report", "/export", "/export/table/all/xlsx",
+                 "/export/table/transition_matrix/csv", "/export/figure/" + EXPORT_FIGURES[0][0]):
+        response = replay.get(path)
+        assert response.status_code == 302 and response.location == "/upload"
