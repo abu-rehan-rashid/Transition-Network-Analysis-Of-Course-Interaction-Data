@@ -798,3 +798,10 @@ h2:has(.expand-chart) {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
     grid-template-columns:minmax(0,1fr);
   }
 }
+
+@media screen {
+  .card.radial-network .plot-container:not(.detail-view) > div {
+    min-width:1200px!important;
+  }
+  .card.radial-network .plot-container:not(.detail-view) {max-height:none}
+}

@@ -279,3 +279,23 @@ def test_release_upload_rows_and_header_metadata(site, monkeypatch, content, sta
 
     monkeypatch.setattr(upload_controller, "execute_from_raw", check)
     assert upload(site.test_client(), content, "csv").status_code == status
+
+
+def test_network_labels_and_directed_arrows(site):
+    from app.services.visualization_service import build_network_figure, figure_to_standalone_html
+
+    client = site.test_client()
+    data = HEADER + "".join(
+        f"student,activity {min(i, 11)},2025-01-01T00:{i:02}:00Z,Name\n" for i in range(13)
+    )
+    assert upload(client, data).status_code == 200
+    result, = site.extensions["run_cache"].values()
+    fig, limited, shown, total = build_network_figure(result.network, result.metrics)
+    assert not limited and shown == total == 12
+    labels = next(t for t in fig.data if t.name == "Activity labels")
+    assert set(labels.text) == {f"activity {i}" for i in range(12)}
+    assert labels.textfont.size >= 18
+    assert len(fig.layout.annotations) == shown
+    assert all(a.arrowhead and a.arrowwidth >= 3 for a in fig.layout.annotations)
+    assert len({a.arrowcolor for a in fig.layout.annotations}) == 2
+    assert "min-width:1200px" in figure_to_standalone_html(fig)

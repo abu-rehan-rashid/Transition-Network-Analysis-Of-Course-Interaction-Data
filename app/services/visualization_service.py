@@ -23,8 +23,8 @@ from config import RANDOM_SEED, VISUAL_SIMPLIFICATION_EDGE_LIMIT
 _COLOR_CONNECTED = "#185782"
 _COLOR_FILTERED = "#71939e"
 _COLOR_ISOLATED = "#7965b0"
-_COLOR_EDGE = "#5686a9"
-_COLOR_SELF_LOOP = "#ca6422"
+_COLOR_EDGE = "#5081a5"
+_COLOR_SELF_LOOP = "#bc560d"
 _COLOR_IN = "#185782"
 _COLOR_OUT = "#078277"
 _COLOR_CLUSTERS = ["#185782", "#078277", "#7965b0"]
@@ -152,6 +152,24 @@ def _self_loop_points(x: float, y: float, radius: float = 0.14, steps: int = 24)
     return xs, ys
 
 
+def _radial_label(x, y, loop):
+    """Place labels beyond the perimeter, leaving room for loops above nodes."""
+    if x == 0 and y == -3:
+        return -0.36, y, "middle left"
+    if abs(x) >= 2.85:
+        side = "left" if x < 0 else "right"
+        gap = 0.48 if loop else 0.22
+        y += 0.36 if y > -1.4 else -0.42 if y < -4.6 else 0
+        return x + math.copysign(gap, x), y, "middle " + side
+    if y > -3:
+        return x, y + (0.96 if loop else 0.23), "top center"
+    return x, y - 0.36, "bottom center"
+
+
+def _wrap_activity(name):
+    return textwrap.wrap(name, 14, max_lines=3, placeholder="…")
+
+
 def build_network_figure(
     network: NetworkResult,
     metrics: MetricsResult,
@@ -174,11 +192,11 @@ def build_network_figure(
     has_regular_edge = False
     has_self_loop = False
 
-    # Draw directed edges as thin traces + directional arrowheads via annotations
+    # Draw directed edges as weighted traces + directional arrowheads via annotations
     for u, v, w in display_edges:
         x0, y0 = pos[u]
         x1, y1 = pos[v]
-        width = 0.65 + 2.35 * (math.log1p(w) / math.log1p(max_w)) if max_w > 0 else 1.5
+        width = 1.17 + 4.23 * (math.log1p(w) / math.log1p(max_w)) if max_w > 0 else 1.5
 
         if u == v:
             has_self_loop = True
@@ -204,10 +222,10 @@ def build_network_figure(
                     axref="x",
                     ayref="y",
                     showarrow=True,
-                    arrowhead=2,
-                    arrowsize=1.15,
-                    arrowwidth=max(1.0, width * 0.65),
-                    arrowcolor=_COLOR_SELF_LOOP,
+                    arrowhead=3,
+                    arrowsize=1.06,
+                    arrowwidth=3.4,
+                    arrowcolor="#a74003",
                     text="",
                 )
             )
@@ -245,10 +263,10 @@ def build_network_figure(
                     axref="x",
                     ayref="y",
                     showarrow=True,
-                    arrowhead=2,
-                    arrowsize=1.15,
-                    arrowwidth=max(1.0, width * 0.65),
-                    arrowcolor="#205474",
+                    arrowhead=3,
+                    arrowsize=1.06,
+                    arrowwidth=3.4,
+                    arrowcolor="#013d64",
                     text="",
                 )
             )
@@ -312,16 +330,19 @@ def build_network_figure(
         default=1,
     ) or 1
 
+    radial = 10 <= len(visible) <= 21
+
     def _add_node_trace(subset: list[str], name: str, color: str) -> None:
         if not subset:
             return
         xs = [pos[a][0] for a in subset]
         ys = [pos[a][1] for a in subset]
         sizes = [
-            13 + 22 * math.sqrt((by_act[a].weighted_in_degree + by_act[a].weighted_out_degree) / max_deg)
+            16 + 27 * math.sqrt((by_act[a].weighted_in_degree + by_act[a].weighted_out_degree) / max_deg)
             for a in subset
         ]
-        labels = [textwrap.wrap(a, 19, max_lines=3, placeholder="…") for a in subset]
+        ring = radial and name == "Linked activity"
+        labels = ["<br>".join(map(escape, _wrap_activity(a))) for a in subset]
         hovers = []
         for a in subset:
             r = by_act[a]
@@ -338,20 +359,27 @@ def build_network_figure(
             go.Scatter(
                 x=xs,
                 y=ys,
-                mode="markers+text",
+                mode="markers" if ring else "markers+text",
                 marker=dict(size=sizes, color=color, line=dict(width=1.4, color="#ffffff")),
-                text=[("<br>" if name == "Linked activity" and 10 <= len(visible) <= 21
-                       and abs(x) <= 3 and y < -5.6 else "") + "<br>".join(map(escape, lines))
-                      for lines, x, y in zip(labels, xs, ys)],
-                textposition=[("bottom left" if x == 0 and y == -3 else "middle left" if x < -3 else "middle right" if x > 3 else "top center" if y > -1.5 else "bottom center")
-                              if name == "Linked activity" and 10 <= len(visible) <= 21 else "bottom center"
-                              for x, y in zip(xs, ys)], cliponaxis=False,
-                textfont=dict(size=13, color="#12334a"),
+                text=None if ring else labels,
+                textposition="bottom center", cliponaxis=False,
+                textfont=dict(size=16 if len(pos) > 21 else 18, weight=700, color="#12334a"),
                 hovertext=hovers,
                 hoverinfo="text",
                 name=name,
             )
         )
+
+        if ring:
+            # Data coordinates survive zoom, resize, offline export and re-render.
+            slots = [_radial_label(*pos[a], (a, a) in edge_pair_set) for a in subset]
+            lx, ly, anchors = zip(*slots)
+            fig.add_trace(go.Scatter(
+                x=lx, y=ly, mode="text", text=labels, textposition=anchors,
+                textfont=dict(size=22, weight=700, color="#12334a"),
+                hoverinfo="skip", showlegend=False, cliponaxis=False,
+                name="Activity labels",
+            ))
 
     _add_node_trace([n for n in connected_nodes if n in visible], "Linked activity", _COLOR_CONNECTED)
     _add_node_trace([n for n in connected_nodes if n not in visible], "Links outside top edges", _COLOR_FILTERED)
@@ -364,12 +392,14 @@ def build_network_figure(
     )
     rows = _layout_rows(pos)
     height = max(560, min(2100, 200 + 92 * rows)) if len(pos) > 9 else 560
+    if radial:
+        height = max(900, int((2.1 - min(y for _, y in pos.values()) + 1.45) * 78) + 170)
     fig.update_layout(
         font=dict(family="Segoe UI, Arial, sans-serif", color="#22405a"),
         title=dict(text=f"Directed Weighted Transition Network{title_suffix}", x=0.02, font=dict(size=15, color="#185782")),
         annotations=annotations,
         showlegend=True,
-        legend=dict(orientation="h", yanchor="bottom", y=-0.13, xanchor="center", x=0.5),
+        legend=dict(font=dict(size=18), orientation="h", yanchor="middle", y=-65/(height-167), xanchor="center", x=0.5),
         hovermode="closest",
         xaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
         yaxis=dict(showgrid=False, zeroline=False, showticklabels=False, automargin=True),
@@ -378,6 +408,10 @@ def build_network_figure(
         plot_bgcolor="#f7fafc",
         paper_bgcolor="#ffffff",
     )
+    if radial:
+        fig.update_layout(margin=dict(l=165, r=165),
+                          xaxis_range=[-5.25, 5.25],
+                          yaxis_range=[min(y for _, y in pos.values()) - 1.45, 2.1])
     return fig, is_simplified, len(display_edges), total_edges
 
 
@@ -494,18 +528,24 @@ def figure_to_div(fig: go.Figure) -> str:
         fig,
         full_html=False,
         include_plotlyjs=False,
-        config={"responsive": True, "displaylogo": False},
+        config={"responsive": True, "displaylogo": False, "toImageButtonOptions": {"scale": 2}},
     )
 
 
 def figure_to_standalone_html(fig: go.Figure) -> str:
     """Render self-contained offline HTML Plotly figure (D9, zero CDN script dependencies)."""
-    return pio.to_html(
+    # Keep the network legible on narrow screens without resizing other exports.
+    network = any(t.name == "Linked activity" for t in fig.data)
+    html = pio.to_html(
         fig,
         full_html=True,
         include_plotlyjs=True,
-        config={"responsive": True, "displaylogo": False},
+        config={"responsive": True, "displaylogo": False, "toImageButtonOptions": {"scale": 2}},
     )
+    if network:
+        css = "<style>.plotly-graph-div{min-width:1200px}.textpoint text{paint-order:stroke;stroke:white;stroke-width:4px}</style>"
+        html = html.replace("</head>", css + "</head>", 1)
+    return html
 
 
 def build_static_network_png(
@@ -522,7 +562,7 @@ def build_static_network_png(
         sub_graph.add_edge(u, v, weight=w)
 
     rows = _layout_rows(pos)
-    fig, ax = plt.subplots(figsize=(12, max(5.2, min(16, rows * 0.87))), dpi=175)
+    fig, ax = plt.subplots(figsize=(14, max(7, min(20, rows * 1.02))), dpi=175)
     by_act = {r.activity_name: r for r in metrics.activity_metrics}
     visible = {node for u, v, _ in display_edges for node in (u, v)}
     node_colors = [
@@ -539,26 +579,29 @@ def build_static_network_png(
     pairs = {(u, v) for u, v, _ in display_edges}
     for (u, v, _), width in zip(display_edges, edge_widths):
         if u == v:
-            xs, ys = _self_loop_points(*pos[u])
+            xs, ys = _self_loop_points(*pos[u], radius=0.38 if len(pos) > 9 else 0.14)
             color = _COLOR_SELF_LOOP
         else:
             xs, ys, _, _ = _curved_edge_points(*pos[u], *pos[v], 0.13 if (v, u) in pairs else 0.055)
             color = _COLOR_EDGE
-        ax.plot(xs, ys, linewidth=width * 0.65, color=color, alpha=0.8, zorder=1)
+        ax.plot(xs, ys, linewidth=width * 1.12, color=color, alpha=0.8, zorder=1)
         k = int(len(xs) * 0.66)
         ax.annotate("", (xs[k], ys[k]), (xs[k-3], ys[k-3]),
-                    arrowprops=dict(arrowstyle="-|>", mutation_scale=12, lw=1.2,
-                                    color=color if u == v else "#205474", shrinkA=0, shrinkB=0))
+                    arrowprops=dict(arrowstyle="-|>", mutation_scale=19, lw=1.9,
+                                    color=color if u == v else "#013d64", shrinkA=0, shrinkB=0))
     nx.draw_networkx_nodes(sub_graph, pos, node_color=node_colors, node_size=sizes, alpha=0.95, ax=ax)
-    short_labels = {
-        n: textwrap.fill(n, 18, max_lines=3, placeholder="…") for n in network.activities
-    }
-    label_pos = {n: (x, y - (0.29 if size > 250 and len(pos) > 9 else 0.16))
-                 for (n, (x, y)), size in zip(((n, pos[n]) for n in network.activities), sizes)}
     with matplotlib.rc_context({"text.parse_math": False}):
-        nx.draw_networkx_labels(sub_graph, label_pos, labels=short_labels, font_size=9, verticalalignment="top", ax=ax,
-                                bbox=dict(facecolor="white", edgecolor="none", alpha=0.88, pad=0.3))
-    ax.margins(x=0.115, y=0.085 if len(pos) > 9 else 0.25)
+        for name, (x, y) in pos.items():
+            ring = 10 <= len(visible) <= 21 and name in visible
+            lx, ly, anchor = (_radial_label(x, y, (name, name) in pairs) if ring
+                              else (x, y - 0.20, "bottom center"))
+            vertical, horizontal = anchor.split()
+            ax.text(lx, ly, "\n".join(_wrap_activity(name)), fontsize=11 if ring else 9,
+                    weight="bold", color="#12334a", zorder=4,
+                    ha={"left": "right", "right": "left"}.get(horizontal, "center"),
+                    va={"top": "bottom", "bottom": "top"}.get(vertical, "center"),
+                    bbox=dict(facecolor="white", edgecolor="none", alpha=0.88, pad=0.3))
+    ax.margins(x=0.19, y=0.10 if len(pos) > 9 else 0.25)
 
     title = "Transition Network Overview"
     if is_simplified:

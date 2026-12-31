@@ -377,27 +377,20 @@
   const active = graph.data.find(d=>d.name === 'Linked activity');
   const card = graph.closest('.card');
   const host = graph.closest('.plot-container');
-  if (active && active.textposition instanceof Array) {
-    // Reserve air around labels without changing node positions or hover data.
-    const labels = active.text.map((text,i) => {
-      const side = active.textposition[i];
-      if (side === 'middle left') return text.split('<br>').map(t=>t+'  ').join('<br>');
-      if (side === 'middle right') return text.split('<br>').map(t=>'  '+t).join('<br>');
-      return active.x[i] === 0 && active.y[i] === 0 ? '<br>'+text : text;
-    });
-    Plotly.restyle(graph,{text:[labels]},[graph.data.indexOf(active)]);
-  }
+  const radial = graph.data.some(d => d.name === 'Activity labels');
+  const fullRange = radial && graph.layout.yaxis.range.slice();
+  if (radial) card.classList.add('radial-network');
   const report = card.id === 'diagram';
   card.classList.add('network-view');
   const count = other.reduce((n,i)=>n+graph.data[i].x.length,0);
-  const originalHeight = graph.layout.height;
+  const originalHeight = graph.layout.height || graph._fullLayout?.height || graph.clientHeight;
   let all = !active, enlarged = false;
   function fitNetwork(reset = false) {
     if (!card.clientWidth) return;
     const available = window.innerHeight;
-    const height = Math.round(enlarged ? Math.max(650,available*1.25)
+    const height = Math.round(enlarged ? Math.max(radial ? 980 : 650,available*1.25)
       : all ? Math.max(originalHeight,530)
-      : Math.max(390,Math.min(1260,available - (document.fullscreenElement ? 166 : 54))));
+      : Math.max(radial ? 830 : 570,Math.min(1260,available - (document.fullscreenElement ? 166 : 54))));
     graph.style.height = height+'px';
     if (!enlarged && host.dataset.fitWidth !== String(host.clientWidth)) {
       host.dataset.fitWidth = String(host.clientWidth);
@@ -406,7 +399,13 @@
     const layout = {height,width:graph.clientWidth,'title.text':'',
       'margin.t':30,'margin.b':85,'margin.l':116,'margin.r':116,
       'legend.y':-55/Math.max(150,height-115),'legend.yanchor':'middle'};
-    if (reset) Object.assign(layout,{'yaxis.autorange':true,'xaxis.autorange':true});
+    if (radial) {
+      layout['margin.l'] = layout['margin.r'] = 165;
+    }
+    if (reset) Object.assign(layout, radial ? {
+      'xaxis.autorange':false, 'xaxis.range':[-5.25,5.25],
+      'yaxis.autorange':false, 'yaxis.range':all ? fullRange : [-7.45,2.1]
+    } : {'yaxis.autorange':true,'xaxis.autorange':true});
     if (other.length && reset) Plotly.update(graph,{visible:all},layout,other);
     else Plotly.relayout(graph,layout);
   }
