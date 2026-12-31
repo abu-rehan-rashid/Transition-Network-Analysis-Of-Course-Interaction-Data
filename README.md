@@ -14,7 +14,7 @@ Explore how students move between course activities. Upload a single course log,
 
 Follow the blue arrowheads to the next recorded activity. Orange loops mark repeated activities. The graph shows the **40 most frequent links**. The matrix and metrics cover all 499.
 
-*Captured in Chromium with larger labels and arrows for the README. The dashboard uses the original Moodle counts and activity sequence order.*
+The dashboard, report and offline network chart use bold activity labels and larger arrowheads. On narrow screens, scroll across the chart to read the outer labels. Choose **Highlight an activity** on the dashboard to trace its incoming and outgoing links.
 
 ### Explore the results
 

@@ -25,7 +25,7 @@
 | NFR003 | Repeated input, isolation, singletons, rejected replacement and clustering fallback covered by regression tests. | Pass |
 | NFR005 | Five SQLite entities, foreign keys, pair uniqueness, null names, pseudonyms, separate runs, clear/replacement/restart. Web upload rows are released after validation and unused header text is dropped before caching. | Pass locally |
 | NFR006 | UTF-8 and XLSX round trips, literal text labels and numeric workbook cells checked with openpyxl. Native desktop Excel rendering was not measured. | Pass for file formats |
-| NFR007 | Reviewed controllers, services, configuration, data layer, tests and package allowlist. Python statement coverage for app was 94% (1,483 of 1,571 statements). | Pass |
+| NFR007 | Reviewed controllers, services, configuration, data layer, tests and package allowlist. Python statement coverage for app was 95% (1,513 of 1,601 statements). | Pass |
 
 ### Interpretation and limits
 
@@ -38,7 +38,7 @@ For reproduction, run the regression suite and browser benchmark below. With an 
 
 - Two Moodle runs took 2.5450 and 2.4411 seconds and returned identical pseudonyms, total transition counts and cluster assignments. SQLite contained 147 student records with zero stored names, 180,331 logs, 14,517 per-student transition records, 147 metrics and three clusters. Foreign key violations were zero.
 
-- Automated regression suite — 54 passed. Run `python -m pytest -q` after installing requirements-dev.txt.
+- Automated regression suite — 55 passed. Run `python -m pytest -q` after installing requirements-dev.txt.
 - Synthetic browser workflow — upload, repeated replacement, four Plotly subplots and six summary values rendered. Clear Run emptied the cache and a fresh dashboard request redirected to Upload.
 - Restart — in the earlier process test, stopped run.py with an active synthetic course using SIGINT, restarted with the same temporary root and reused the client session. Dashboard, report and export redirected to Upload. No prior SQLite run remained.
 - Supplied Windows screenshots show Chrome and Edge passing the synthetic browser checks. These were earlier checks. Safari and Windows Firefox were not verified. Linux timings do not establish Windows performance.
@@ -56,7 +56,7 @@ The reference documents are the final SRS and SDD in the repository root at comm
 | T04 | FR007/009/010, NFR002/006 | The synthetic dashboard rendered in Chromium. Report, workbook, CSV and standalone Plotly responses passed `test_web.py`. Native Safari and Windows Firefox remain unverified. | Partial |
 | T05 | NFR005 | Schema, pseudonyms and run separation passed `test_schema_privacy_lifecycle.py`. After Clear Run or app recreation, an old cookie could not load results or downloads. Dynamic responses now request private, no-store caching. Files deliberately saved by users remain on disk. | Pass locally |
 | T06 | NFR001/004 | Both measured medians meet the limits below. | Pass on reference host |
-| T07 | NFR007 | Reviewed controllers, services, storage and `config.py`. All 54 local tests passed. Windows and Linux CI results for each revision are recorded in GitHub Actions. | Pass locally |
+| T07 | NFR007 | Reviewed controllers, services, storage and `config.py`. All 55 local tests passed. Windows and Linux CI results for each revision are recorded in GitHub Actions. | Pass locally |
 
 ### Independent check of exported counts
 
@@ -72,17 +72,21 @@ One course, 20 ordered events per student, 12 module labels, four fixed event in
 
 | Students | Events | Trial | Pipeline | Dashboard |
 | ---: | ---: | --- | ---: | ---: |
-| 500 | 10000 | 1 | 0.1366 | 1.3309 |
-| 500 | 10000 | 2 | 0.1061 | 0.5521 |
-| 500 | 10000 | 3 | 0.2573 | 0.5219 |
-| 500 | 10000 | 4 | 0.1235 | 0.4669 |
-| 500 | 10000 | 5 | 0.2187 | 0.4604 |
-| 500 | 10000 | Median | 0.1366 | 0.5219 |
-| 500 | 10000 | Maximum | 0.2573 | 1.3309 |
-| 50 | 1000 | 1 | 0.0243 | 0.4684 |
-| 100 | 2000 | 1 | 0.0274 | 0.4989 |
+| 500 | 10000 | 1 | 0.2005 | 0.8009 |
+| 500 | 10000 | 2 | 0.0896 | 0.5385 |
+| 500 | 10000 | 3 | 0.0961 | 0.4170 |
+| 500 | 10000 | 4 | 0.2143 | 0.4134 |
+| 500 | 10000 | 5 | 0.0933 | 0.3805 |
+| 500 | 10000 | Median | 0.0961 | 0.4170 |
+| 500 | 10000 | Maximum | 0.2143 | 0.8009 |
+| 50 | 1000 | 1 | 0.0156 | 0.3770 |
+| 100 | 2000 | 1 | 0.0253 | 0.3962 |
 
 Both full-workload medians meet the design targets of 5 s for processing and 3 s for the dashboard. The separate Moodle case study in the README uses different data.
+
+## Network readability
+
+Chromium checks at 1500, 1280 and 390 CSS pixels covered the Moodle overview (40 arrows) and the synthetic demo (20 arrows). The two overview graphs had no overlapping activity label boxes or horizontal label clipping within the plot. At narrow widths the chart scrolls horizontally. The Moodle run also exercised activity highlighting, the printable image and offline HTML. These checks cover the two example layouts. Other activity names and graph structures can change spacing.
 
 ## Optional reproduction
 
