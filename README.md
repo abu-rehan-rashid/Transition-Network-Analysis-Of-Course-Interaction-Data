@@ -1,4 +1,4 @@
-# Transition Network Analysis of Course Interaction Data · TNA 6.5
+# Transition Network Analysis of Course Interaction Data · TNA
 
 Explore how students move between course activities. Upload a single course log, inspect the most common paths, compare three descriptive activity groups, and export the results as tables, offline charts or a printable report.
 
