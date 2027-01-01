@@ -20,6 +20,7 @@
   </div>
 </div>
 
+<p class="muted no-print">For searchable text in Chrome, choose Save as PDF with A4 paper, background graphics on and browser headers and footers off.</p>
 <nav class="jump" aria-label="Report sections"><a href="#summary">Summary</a><a href="#diagram">Network</a><a href="#ranking">Activities</a><a href="#sequences">Pathways</a><a href="#patterns">Clusters</a></nav>
 <section class="card" id="summary" data-view="summary">
   <h2>1. Dataset &amp; Validation Summary</h2>
@@ -80,6 +81,9 @@
   <div class="network-paper">
   <img class="report-img" src="data:image/png;base64,{{ report.static_network_png_b64 }}" alt="Static transition network overview diagram">
   </div>
+  <p class="report-guide">Blue arrows point to the next recorded activity. Orange loops show consecutive events of the same type.
+    {% if outside %}The {{ outside|length }} activities marked in grey have links outside the {{ shown_edges }} most frequent transitions. The matrix includes all {{ total_edges }} distinct links.{% endif %}
+  </p>
   {% if report.isolated_activities %}
   <p class="muted"><strong>Isolated activities (0 transitions):</strong> {{ report.isolated_activities|join(', ') }}</p>
   {% endif %}
@@ -113,6 +117,11 @@
       </tbody>
     </table>
   </div>
+  <p class="report-guide">Weighted in-degree counts transitions ending at an activity. Weighted out-degree counts transitions starting there. A self-loop contributes once to each total.</p>
+  {% if report.top_activities and report.top_activities[0].weighted_out_degree %}
+  {% set lead = report.top_activities[0] %}
+  <p class="report-guide">Of the {{ "{:,}".format(lead.weighted_out_degree) }} transitions starting at <strong>{{ lead.activity_name }}</strong>, {{ "{:,}".format(lead.self_loop_weight) }} ({{ "%.1f"|format(100 * lead.self_loop_weight / lead.weighted_out_degree) }}%) repeated that activity.</p>
+  {% endif %}
 </section>
 
 <div class="two-col" id="sequences" data-view="sequences">

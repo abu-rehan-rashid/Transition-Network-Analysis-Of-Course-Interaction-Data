@@ -89,7 +89,9 @@ def _compute_layout(nodes: list[str], display_edges: list[tuple[str, str, int]])
                 angle = math.tau * j / len(order)
                 positions[name] = (4.5 * math.cos(angle), -3 + 3 * math.sin(angle))
 
-        offset = 7.7 / 0.82 if positions else 0
+        # Reserve space for a marker, up to three wrapped lines and a gap.
+        pitch = 1.42 if positions else 1.0
+        offset = 8.0 / pitch if positions else 0
         for connected in ((False,) if positions else (True, False)):
             group = [n for n in nodes if bool(strength[n]) == connected]
             if not group:
@@ -102,7 +104,7 @@ def _compute_layout(nodes: list[str], display_edges: list[tuple[str, str, int]])
                 group.sort(key=lambda n: -strength[n])
                 slots.sort(key=lambda xy: xy[0]**2 + (xy[1] + (rows-1)/2)**2)
             for name, (x, y) in zip(group, slots):
-                positions[name] = (x, (y - offset) * 0.82)
+                positions[name] = (x, (y - offset) * pitch)
             offset += rows + 0.35
         return positions
     if not display_edges:
@@ -249,15 +251,15 @@ def build_network_figure(
                 )
             )
             # Place arrowhead slightly before destination center so it stays visible
-            tip_idx = 12
+            tip_idx = 11 if (v, u) in edge_pair_set else 12
             if len(display_edges) <= 20:
                 mx, my = xs[7], ys[7]
             annotations.append(
                 dict(
                     x=xs[tip_idx],
                     y=ys[tip_idx],
-                    ax=xs[tip_idx - 1],
-                    ay=ys[tip_idx - 1],
+                    ax=xs[tip_idx - 3],
+                    ay=ys[tip_idx - 3],
                     xref="x",
                     yref="y",
                     axref="x",
@@ -391,7 +393,7 @@ def build_network_figure(
         else f" ({total_edges} directed edge{'s' if total_edges != 1 else ''})"
     )
     rows = _layout_rows(pos)
-    height = max(560, min(2100, 200 + 92 * rows)) if len(pos) > 9 else 560
+    height = max(560, 200 + 120 * rows) if len(pos) > 9 else 560
     if radial:
         height = max(900, int((2.1 - min(y for _, y in pos.values()) + 1.45) * 78) + 170)
     fig.update_layout(

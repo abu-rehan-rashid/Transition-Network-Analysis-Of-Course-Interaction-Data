@@ -501,10 +501,13 @@ thead th {background:#e6eff5; color:#23465f}
   tr,li {break-inside:avoid}
   ul {padding-left:5mm}
   .page-report .overview,.page-report .two-col {break-before:page}
-  .report-img {max-height:124mm; width:100%; object-fit:contain; border:0; margin:0 auto}
-  .overview + .card table {font-size:8.5pt; line-height:1.15}
-  .overview + .card :is(th,td) {padding:1.45mm 1.4mm}
-  .overview + .card th:first-child {width:34%}
+  .report-img {max-height:212mm; width:100%; object-fit:contain; border:0; margin:0 auto}
+  .page-report #ranking {break-before:page}
+  .overview + .card table {font-size:9pt; line-height:1.2}
+  .report-guide {font-size:10pt; line-height:1.5; margin:5mm 0; color:#16435a}
+  .report-img {display:block}
+  .overview + .card :is(th,td) {padding:3mm 1.2mm}
+  .overview + .card th:first-child {width:30%}
   .page-report .two-col {display:grid; grid-template-columns:44fr 56fr; gap:4mm}
   .two-col h2 {font-size:10pt}
   .two-col table {font-size:8.5pt; line-height:1.25}

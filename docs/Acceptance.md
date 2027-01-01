@@ -1,5 +1,17 @@
 # TNA verification record
 
+## 1 January 2027 review
+
+The two root specifications are unchanged. FR001–FR010 and SDD T01–T07 were checked against the evidence below. **NFR002 remains partially verified.** Native Safari, Windows Firefox and an unaided first-time user trial are outstanding. The earlier Chrome, Edge and WPS screenshots apply to the preceding revision. Hosted CI is separate.
+
+- **T01–T03, T05 and T07.** The pinned Python suite passed 57 tests with 95% app statement coverage. Two added checks cover spacing for wrapped labels and data-dependent print text. The private Moodle evaluation repeated twice with identical pseudonyms, transitions and cluster assignments, zero foreign key errors and 180,184 transitions. Pipeline times were 3.7161 and 3.6048 seconds. The browser benchmark checked matrix hover, Clear Run and restart.
+- **T04.** Chromium 158 on Linux rendered the four offline HTML charts with browser networking disabled. The workbook contained all nine sheets and 180,331 cleaned events. In the Moodle dashboard, report, enlarged report (1366 px), and offline network (1920 and 900 px), each expanded view had 40 arrow groups. Bounding rectangles of all 38 grey labels were checked against other grey labels and markers. Zero collisions were found. The narrow view scrolls horizontally. The A4 demo and Moodle PDFs each had four pages. Text extraction confirmed the Moodle totals, repeated pair and triple, and the 59.3% share of outgoing course views that repeated. The diagram remains a static image in print.
+- **T06.** Same workload and host class as below, Python 3.12.16 with one OpenBLAS and OpenMP thread, Chromium 158 at 1366 × 850. Five 500-student pipeline times in seconds were 0.1183, 0.1148, 0.2798, 0.1018, 0.2764 (median 0.1183, max 0.2798). Dashboard times were 1.7670, 0.5820, 0.5559, 0.5347, 0.5020 (median 0.5559, max 1.7670). Both medians meet the 5 s and 3 s targets. Smaller runs took 0.0169 / 0.5102 seconds for 50 students and 0.0258 / 0.4226 for 100 students (pipeline / dashboard).
+
+The dated records below describe previous builds. The current synthetic PDF has a separate network page and a separate rankings page.
+
+## Previous results
+
 31 December 2026 · Linux test environment · Python 3.12.16 · headless Chromium 158.0.8127.0 at 1366 × 850 · AMD EPYC 9V45 virtual host, about 9.7 GiB visible memory. Runtime and test packages are pinned in the requirements files. OpenBLAS and OpenMP were limited to one thread.
 
 ## Final specification audit • 31 December 2026
@@ -42,7 +54,7 @@ For reproduction, run the regression suite and browser benchmark below. With an 
 - Synthetic browser workflow — upload, repeated replacement, four Plotly subplots and six summary values rendered. Clear Run emptied the cache and a fresh dashboard request redirected to Upload.
 - Restart — in the earlier process test, stopped run.py with an active synthetic course using SIGINT, restarted with the same temporary root and reused the client session. Dashboard, report and export redirected to Upload. No prior SQLite run remained.
 - Supplied Windows screenshots show Chrome and Edge passing the synthetic browser checks. These were earlier checks. Safari and Windows Firefox were not verified. Linux timings do not establish Windows performance.
-- Print — the included three-page sample uses synthetic data. Disable browser headers and footers and enable background graphics when saving a PDF.
+- Print — the previous three-page sample uses synthetic data. Disable browser headers and footers and enable background graphics when saving a PDF.
 
 ## Requirements and test evidence
 

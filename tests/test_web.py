@@ -299,3 +299,25 @@ def test_network_labels_and_directed_arrows(site):
     assert all(a.arrowhead and a.arrowwidth >= 3 for a in fig.layout.annotations)
     assert len({a.arrowcolor for a in fig.layout.annotations}) == 2
     assert "min-width:1200px" in figure_to_standalone_html(fig)
+
+
+def test_filtered_rows_leave_room_for_three_line_labels():
+    from app.services.visualization_service import _compute_layout
+
+    ring = [f"linked {i}" for i in range(17)]
+    others = [f"workshop submission reassessed {i}" for i in range(38)]
+    pos = _compute_layout(ring + others, [(ring[0], n, 1) for n in ring[1:]])
+    rows = sorted({pos[n][1] for n in others})
+    assert len(rows) == 7
+    assert min(b - a for a, b in zip(rows, rows[1:])) * 78 >= 105
+
+
+def test_print_guide_uses_current_run(site):
+    client = site.test_client()
+    data = HEADER + "".join(
+        f"student,reading,2025-01-01T00:0{i}:00Z,Name\n" for i in range(3)
+    )
+    assert upload(client, data).status_code == 200
+    report = client.get("/report").data
+    assert b"Save as PDF" in report
+    assert b"2 (100.0%) repeated that activity" in report

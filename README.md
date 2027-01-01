@@ -16,6 +16,8 @@ Follow the blue arrowheads to the next recorded activity. Orange loops mark repe
 
 The dashboard, report and offline network chart use bold activity labels and larger arrowheads. On narrow screens, scroll across the chart to read the outer labels. Choose **Highlight an activity** on the dashboard to trace its incoming and outgoing links.
 
+Choose **Show all activities** on the dashboard or in the report to see the other 38 activities below the network. Grey markers indicate links outside the displayed selection. The offline chart already includes these rows.
+
 ### Explore the results
 
 [Matrix](#transition-matrix) · [Activities](#activity-metrics) · [Pathways](#common-pathways) · [Clusters](#exploratory-clusters)
@@ -68,6 +70,10 @@ Extract the entire archive to a writable permanent location. Use 64-bit Python 3
 4. Save any exports, choose **Clear Run**, then press Ctrl+C in the console. A new launch starts with an empty upload page.
 
 If port 5055 is occupied, stop the previous TNA server before starting another. For an interrupted installation run setup.cmd again. After relocating the project, recreate its local .venv. Never transfer a virtual environment between machines.
+
+## Save a searchable report
+
+In Chrome, select **Report → Print Report → Save as PDF**. Choose A4 portrait at 100% with default margins. Enable background graphics and disable browser headers and footers. The demo and Moodle examples each use four pages covering validation, the network, activity rankings, and pathways with clusters. Longer labels or additional disclosures can require more space. Search for a number in the table to check the text layer. The network itself is an image.
 
 ## Share a demo
 

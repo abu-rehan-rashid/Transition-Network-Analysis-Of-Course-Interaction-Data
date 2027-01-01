@@ -388,7 +388,7 @@
   function fitNetwork(reset = false) {
     if (!card.clientWidth) return;
     const available = window.innerHeight;
-    const height = Math.round(enlarged ? Math.max(radial ? 980 : 650,available*1.25)
+    const height = Math.round(enlarged ? Math.max(all ? originalHeight : 0,radial ? 980 : 650,available*1.25)
       : all ? Math.max(originalHeight,530)
       : Math.max(radial ? 830 : 570,Math.min(1260,available - (document.fullscreenElement ? 166 : 54))));
     graph.style.height = height+'px';
@@ -423,7 +423,8 @@
       host.scrollTop = 0;
     };
     card.querySelector('h2').append(zoom);
-  } else if (active && count) {
+  }
+  if (active && count) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'scope no-print';
